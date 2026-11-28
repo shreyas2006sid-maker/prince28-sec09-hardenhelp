@@ -1,5 +1,6 @@
 """Metadata contract for HardenHelp documents."""
 
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -57,3 +58,11 @@ class DocMeta(BaseModel):
     def remove_duplicates(cls, value: list[str]) -> list[str]:
         """Remove duplicate metadata values while preserving order."""
         return list(dict.fromkeys(value))
+
+    @field_validator("cci")
+    @classmethod
+    def validate_cci_identifiers(cls, value: list[str]) -> list[str]:
+        """Accept only explicitly CCI-formatted identifiers."""
+        if any(not re.fullmatch(r"CCI-\d+", item) for item in value):
+            raise ValueError("CCI values must use the CCI- prefix followed by digits.")
+        return value
