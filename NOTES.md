@@ -574,33 +574,36 @@ The earlier extraction run stopped because Gemini returned a ReadTimeout. Succes
 As of the latest verified run, 385 documents remained pending. The 50-document minimum and the five-document manual verification requirement have not yet been met.
 
 
-### D10 · Queue and worker
+### D10 - Queue and worker
 
-- First run: ___ documents queued, finished in ___ s. Done ___ , skipped ___ , failed ___
-- Pace: ___ s per document (INGEST_RPM = ___ , INGEST_CONCURRENCY = ___ )
-
-### Kill test
-
-- Queued: 20. At the kill: queued ___ , running ___ , done ___ , failed ___
-- After the new worker: done ___ + skipped ___ + failed ___ = ___ (must be 20)
-- Documents in the database: ___ , different ids: ___ (must be equal)
-- The interrupted items came back after ___ s. Why that long:
-- Why nothing was doubled (one sentence, in my own words):
+- First run: 10 documents queued, finished in 2479.7 s.
+  Done 10, skipped 0, failed 0.
+- Pace: approximately 248 s per document
+  (INGEST_RPM = 12, INGEST_CONCURRENCY = 2).
 
 ### Dead-letter list
 
 | Stage (parse / extract / download / gave up) | Items | What I did |
-|---|---|---|
-| | | |
+|---|---:|---|
+| Extract dead-letter | 11 | Recorded in the ingestion report for review |
+| Gave up after 3 tries | 5 | Recorded in the ingestion report for review |
+| Parser gave up | 13 | Recorded separately in the parser report |
 
+The queue report recorded 16 dead-letter items. The 13 parser give-ups are a separate parser metric.
+
+### Kill test — worker interruption and restart
+
+- Queued 20 documents in job `f02bd68b27ec4522bbe9e205ecdb8bf0`.
+- Killed the worker while 8 were done, 10 queued, and 2 running.
+- Restarted the worker; Redis retained pending jobs. Startup reported 0 unfinished database items re-enqueued.
+- Processing continued after restart and the job finished in 292.9 seconds.
+- Final result: 20 done, 0 skipped, 0 failed.
+- Database verification: 20 total items and 20 distinct document hashes (no duplicates).
+- Attempts: 20 items completed; attempts ranged from 1 to 2.
+- Result: worker interruption/restart test passed. Database startup re-enqueue recovery was not independently demonstrated.
 ### Live ingestion
 
-- HardenHelp on Render: ___ of 5 documents done, ___ failed. The reasons:
-- A request without the token gets status ___
-
-### Week 2 against Monday's estimate
-
-- docs/CAPACITY.md said: ___ pages, ___ tokens. docs/INGEST_REPORT.md says: ___ pages, ___ tokens
-- The difference, and why:
-
-### One thing that went wrong today, and how I fixed it
+- HardenHelp on Render: 0 of 5 documents newly processed, 5 skipped, 0 failed.
+- Job completed in 2.8 seconds and processed 5 pages.
+- A request without the admin token gets status 401.
+- Production health: OK. Readiness: ready (database check passed).
