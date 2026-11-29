@@ -574,17 +574,22 @@ The earlier extraction run stopped because Gemini returned a ReadTimeout. Succes
 As of the latest verified run, 385 documents remained pending. The 50-document minimum and the five-document manual verification requirement have not yet been met.
 
 
-### D10 · Queue and worker
+### D10 - Queue and worker
 
-- First run: 10 documents queued, finished in 2479.7 s. Done 10, skipped 0, failed 0
-- Pace: 248.0 s per document (INGEST_RPM = 12, INGEST_CONCURRENCY = 2)
+- First run: 10 documents queued, finished in 2479.7 s.
+  Done 10, skipped 0, failed 0.
+- Pace: approximately 248 s per document
+  (INGEST_RPM = 12, INGEST_CONCURRENCY = 2).
 
 ### Dead-letter list
 
 | Stage (parse / extract / download / gave up) | Items | What I did |
 |---|---:|---|
-| extract | 11 | Recorded as extraction failures in the database |
-| gave up after 3 tries | 5 | Permanently failed after retry attempts |
+| Extract dead-letter | 11 | Recorded in the ingestion report for review |
+| Gave up after 3 tries | 5 | Recorded in the ingestion report for review |
+| Parser gave up | 13 | Recorded separately in the parser report |
+
+The queue report recorded 16 dead-letter items. The 13 parser give-ups are a separate parser metric.
 
 ### Kill test — worker interruption and restart
 
