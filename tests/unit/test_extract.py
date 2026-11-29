@@ -78,6 +78,14 @@ def test_doc_meta_validates_metadata_contract():
     assert parsed.severity == ["medium"]
 
 
+def test_doc_meta_rejects_cce_identifier_in_cci_field():
+    payload = dict(VALID_METADATA)
+    payload["cci"] = ["CCE-80701-6"]
+
+    with pytest.raises(ValueError, match="CCI values"):
+        DocMeta.model_validate(payload)
+
+
 async def test_extract_metadata_returns_valid_response():
     gateway = FakeGateway(json.dumps(VALID_METADATA))
 
