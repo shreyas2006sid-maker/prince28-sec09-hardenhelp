@@ -20,6 +20,38 @@ class IngestRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def stats(self) -> dict:
+        """Counts every ingest item by status and ages the oldest queued item."""
+        rows = await self.session.execute(
+            select(IngestItem.status, func.count()).group_by(IngestItem.status)
+        )
+
+        counts = {
+            "queued": 0,
+            "running": 0,
+            "done": 0,
+            "skipped": 0,
+            "failed": 0,
+        }
+        counts.update({status: count for status, count in rows})
+
+        oldest_queued = await self.session.scalar(
+            select(func.min(IngestJob.created_at))
+            .join(IngestItem, IngestItem.job_id == IngestJob.id)
+            .where(IngestItem.status == "queued")
+        )
+
+        age = (
+            max(0, int((datetime.now(UTC) - oldest_queued).total_seconds()))
+            if oldest_queued
+            else None
+        )
+
+        return {
+            "counts": counts,
+            "oldest_queued_age_seconds": age,
+        }
+
     async def known_ids(self) -> set[str]:
         """Documents already in the database, plus files the parser has already given up on."""
         stmt = select(Document.external_id).where(Document.doc_type != "record")
