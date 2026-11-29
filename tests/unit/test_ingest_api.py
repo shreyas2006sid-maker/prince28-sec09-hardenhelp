@@ -90,3 +90,38 @@ def test_when_redis_is_away_starting_is_a_503_and_the_rest_still_works(settings,
         r = lonely.post("/v1/ingest", json={}, headers=TOKEN)
         assert r.status_code == 503 and "Redis" in r.json()["detail"]
         assert lonely.get("/health").status_code == 200
+
+
+def test_ingest_stats_returns_counts_across_all_jobs(client, ingest_repo):
+    r = client.get("/v1/ingest/stats")
+
+    assert r.status_code == 200
+    assert r.json() == {
+        "counts": {
+            "queued": 3,
+            "running": 1,
+            "done": 20,
+            "skipped": 2,
+            "failed": 1,
+        },
+        "oldest_queued_age_seconds": 125,
+    }
+
+
+def test_ingest_stats_returns_null_age_when_no_items_are_queued(client, ingest_repo):
+    ingest_repo.stats_result = {
+        "counts": {
+            "queued": 0,
+            "running": 0,
+            "done": 5,
+            "skipped": 0,
+            "failed": 0,
+        },
+        "oldest_queued_age_seconds": None,
+    }
+
+    r = client.get("/v1/ingest/stats")
+
+    assert r.status_code == 200
+    assert r.json()["counts"]["queued"] == 0
+    assert r.json()["oldest_queued_age_seconds"] is None

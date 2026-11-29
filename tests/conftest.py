@@ -117,6 +117,19 @@ class FakeIngestRepo:
                 "error": "parse: corrupt",
             }
         ]
+        self.stats_result = {
+            "counts": {
+                "queued": 3,
+                "running": 1,
+                "done": 20,
+                "skipped": 2,
+                "failed": 1,
+            },
+            "oldest_queued_age_seconds": 125,
+        }
+
+    async def stats(self):
+        return self.stats_result
 
     async def known_ids(self):
         return self.known
