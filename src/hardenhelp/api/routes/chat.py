@@ -71,6 +71,7 @@ def fixed_stream(
             {
                 "category": category,
                 "classification": summary(classification),
+                "provider": classification.provider,
             },
             event="done",
         )
@@ -109,6 +110,7 @@ async def chat(body: ChatRequest, request: Request, gateway: GatewayDep):
                 "answer": answer,
                 "category": category,
                 "classification": summary(classification),
+                "provider": classification.provider,
             }
         return fixed_stream(answer, category, classification)
 
@@ -119,6 +121,7 @@ async def chat(body: ChatRequest, request: Request, gateway: GatewayDep):
                 "answer": answer,
                 "category": category,
                 "classification": summary(classification),
+                "provider": classification.provider,
             }
         return fixed_stream(answer, category, classification)
 
