@@ -11,7 +11,7 @@ from pypdf import PdfReader
 
 from hardenhelp.ingest.parse import ParseError, parse_file
 
-MANIFEST = Path("data/raw/manifest.jsonl")
+MANIFEST = Path("data/manifest.jsonl")
 NOTES = Path("NOTES.md")
 
 OTHER_EXTENSIONS = {".md", ".markdown", ".rst", ".yaml", ".yml", ".txt", ".var"}

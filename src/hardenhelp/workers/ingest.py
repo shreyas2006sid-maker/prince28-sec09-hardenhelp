@@ -1,4 +1,4 @@
-"""One job = one document: get the file, parse it, extract its record, store everything.
+"""One job = one document: get the file, parse it, extract its record, cut it into chunks.
 
 A job can run twice (the worker died, or a retry). That is safe, because every step first
 checks what is already in the database: a document is identified by its content hash.
@@ -17,10 +17,12 @@ from arq import Retry
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from hardenhelp.db.chunks import ChunkRepository
 from hardenhelp.db.models import Document, IngestItem
+from hardenhelp.ingest.chunk import chunk_pages
 from hardenhelp.ingest.fetch import RETRYABLE, HostGate, Robots, Source, fetch_one
 from hardenhelp.ingest.parse import ParseError, parse_file
-from hardenhelp.ingest.store import document_id, save_failure, save_parsed
+from hardenhelp.ingest.store import document_id, save_document, save_failure
 from hardenhelp.llm.extract import document_text, extract, save
 
 logger = logging.getLogger("hardenhelp.worker")
@@ -40,7 +42,7 @@ def plan(
         if record.get("status") != "downloaded" or (source and record.get("source") != source):
             continue
         doc_id = document_id(record["sha256"])
-        if doc_id in seen:
+        if doc_id in seen:  # already ingested, or the same bytes under a second URL
             continue
         seen.add(doc_id)
         todo.append(record)
@@ -103,8 +105,8 @@ async def get_file(
         return folder / result["path"]
     problem = f"download {result['status']}: {result.get('error', '')}"
     if result["status"] == "blocked" or result.get("http_status") not in {None, *RETRYABLE}:
-        raise Permanent(problem)
-    raise RuntimeError(problem)
+        raise Permanent(problem)  # robots.txt, 403, 404: asking again changes nothing
+    raise RuntimeError(problem)  # 5xx, timeout: worth another try later
 
 
 async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[str, int]:
@@ -112,10 +114,10 @@ async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[s
     record = dict(item.record)
     with tempfile.TemporaryDirectory() as folder:
         path = await get_file(record, Path(folder), ctx["http"])
-        record["sha256"] = await asyncio.to_thread(sha256_of, path)
+        record["sha256"] = await asyncio.to_thread(sha256_of, path)  # what we really have
         doc_id = document_id(record["sha256"])
         document = await session.scalar(select(Document).where(Document.external_id == doc_id))
-        status = "skipped"
+        status = "skipped"  # until this run adds something new
         if document is None:
             try:
                 parsed = await asyncio.to_thread(parse_file, path)
@@ -123,14 +125,14 @@ async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[s
                 await save_failure(session, record, error)
                 await session.commit()
                 raise Permanent(f"parse: {error.reason}") from error
-
-            await save_parsed(session, path=path, record=record, parsed=parsed)
+            await save_document(session, record, parsed)
             await session.commit()
             document = await session.scalar(select(Document).where(Document.external_id == doc_id))
             status = "done"
     pages = int(document.metadata_.get("pages", 0))
-    task = ctx.get("extract")
+    task = ctx.get("extract")  # None when there is no extract prompt or no model key
     note = document.metadata_.get("extract") or {}
+    chunks, problem = ChunkRepository(session), ""
     if task and (note.get("prompt") != task["version"] or "error" in note):
         await ctx["pace"].wait()
         text = await document_text(session, document, task["chars"])
@@ -138,71 +140,47 @@ async def process(ctx: dict, session: AsyncSession, item: IngestItem) -> tuple[s
             ctx["gateway"], task["schema"], task["prompt"], task["version"], document.title, text
         )
         await save(session, document, result, task["version"])
-        if result.record is None:
-            raise Permanent(f"extract: {result.errors[-1][:200]}")
+        if result.record is None:  # no record, but the text is still worth searching: go on
+            problem = f"extract: {result.errors[-1][:200]}"
+        else:
+            await chunks.refresh_metadata(document)  # chunks carry a copy of the record
         status = "done"
+    settings = ctx["settings"]
+    if not await chunks.exists(document.id, settings.chunk_strategy):
+        pieces = chunk_pages(
+            await chunks.pages(document.id),
+            settings.chunk_strategy,
+            settings.chunk_tokens,
+            settings.chunk_overlap,
+        )
+        await chunks.replace(document, settings.chunk_strategy, pieces)
+        status = "done"
+    if problem:
+        raise Permanent(problem)
     return status, pages
 
 
 async def ingest_document(ctx: dict, item_id: int) -> str:
     """The function the worker runs for every queued item. It never loses an item silently."""
     max_tries = ctx["settings"].ingest_max_tries
-
     async with ctx["sessionmaker"]() as session:
         item = await session.get(IngestItem, item_id)
         if item is None or item.status not in ("queued", "running"):
-            return "ignored"
-
-        if item.attempts >= max_tries:
+            return "ignored"  # unknown, or finished by an earlier delivery of this same job
+        if item.attempts >= max_tries:  # started that often and never finished: the worker died
             item.status = "failed"
             item.error = f"gave up: started {item.attempts} times and never finished"
             await session.commit()
             return "failed"
-
         item.status, item.attempts = "running", item.attempts + 1
-        attempt = item.attempts
+        attempt = item.attempts  # counted in Postgres, so it survives a dead worker
         await session.commit()
-
         try:
             item.status, item.pages = await process(ctx, session, item)
             item.error = ""
-
-        except asyncio.CancelledError as error:
-            await session.rollback()
-
-            # ARQ cancels a job when its timeout expires. Use a fresh session
-            # because the original transaction may have been interrupted.
-            async with ctx["sessionmaker"]() as status_session:
-                current = await status_session.get(IngestItem, item_id)
-                retry = False
-
-                if current is not None and current.status == "running":
-                    if attempt >= max_tries:
-                        current.status = "failed"
-                        current.error = (
-                            f"gave up after {attempt} tries: worker task cancelled or timed out"
-                        )
-                    else:
-                        current.status = "queued"
-                        current.error = f"try {attempt} cancelled or timed out; waiting for retry"
-                        retry = True
-
-                    await status_session.commit()
-
-            if retry:
-                logger.warning(
-                    "item %s was cancelled or timed out; scheduling retry %s",
-                    item_id,
-                    attempt + 1,
-                )
-                raise Retry(defer=attempt * 30) from error
-
-            raise
-
-        except Permanent as error:
+        except Permanent as error:  # a poison message: retrying would only waste the queue
             await session.rollback()
             item.status, item.error = "failed", str(error)[:500]
-
         except Exception as error:
             await session.rollback()
             reason = f"{type(error).__name__}: {error}"[:500]
@@ -212,8 +190,7 @@ async def ingest_document(ctx: dict, item_id: int) -> str:
                 item.status, item.error = "queued", f"try {attempt} failed: {reason}"
                 await session.commit()
                 logger.warning("item %s will be retried: %s", item_id, reason)
-                raise Retry(defer=attempt * 30) from error
-
+                raise Retry(defer=attempt * 30) from error  # in 30 s, then 60 s, then give up
         await session.commit()
         logger.info("item %s %s", item_id, item.status)
         return item.status
