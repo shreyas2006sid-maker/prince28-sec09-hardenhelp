@@ -1,4 +1,4 @@
-# Engineering notes: HardenHelp
+﻿# Engineering notes: HardenHelp
 
 ## D03 · PostgreSQL
 
@@ -465,12 +465,16 @@ The warning was an optional PySocks dependency warning; the tests passed.
 | f2742d7e57d5_sysctl_kernel_kptr_restrict_value.var | SUCCESS: 1 pages, 206 chars; preview: "documentation_complete: true\n\ntitle: kernel.kptr_restrict\n\ndescription: 'Configure exposition of kernel pointer addresses '\n\ntype: number\n\noperator: e" | Single parser; manual output inspection |
 
 
+<!-- parsers:start -->
+
 ## Day 7 Parser Comparison
 
 | File | HardenHelp parser | Comparison parser |
 |---|---|---|
 | sample.pdf | SUCCESS: 1 pages, 74 chars; preview: 'Security Guide\nKeep your Ubuntu system updated.\nUse strong authentication.' | PyMuPDF: SUCCESS: 1 pages, 75 chars; pypdf: SUCCESS: 1 pages, 74 chars |
 | sample.html | SUCCESS: 1 pages, 74 chars; preview: 'Security Guide\nKeep your Ubuntu system updated.\nUse strong authentication.' | Trafilatura: SUCCESS: 74 chars; tag stripping: SUCCESS: 91 chars |
+
+<!-- parsers:end -->
 
 
 ### D08 · LLM gateway
@@ -533,6 +537,8 @@ The warning was an optional PySocks dependency warning; the tests passed.
 ### One thing that went wrong today, and how I fixed it
 ### D09 · Prompts and structured output
 
+<!-- prompts:start -->
+
 #### Prompt comparison
 
 - My best router prompt: classify_v1, classify_v2, classify_v3 and classify_v4 tied at 20 / 20 (100%) in the cached evaluation.
@@ -548,6 +554,8 @@ The warning was an optional PySocks dependency warning; the tests passed.
 | classify_v2 | 20 | 0 | 0 | 100% |
 | classify_v3 | 20 | 0 | 0 | 100% |
 | classify_v4 | 20 | 0 | 0 | 100% |
+
+<!-- prompts:end -->
 
 #### My contract (DocMeta)
 
@@ -607,3 +615,88 @@ The queue report recorded 16 dead-letter items. The 13 parser give-ups are a sep
 - Job completed in 2.8 seconds and processed 5 pages.
 - A request without the admin token gets status 401.
 - Production health: OK. Readiness: ready (database check passed).
+
+
+## Day 7 Parser Comparison
+
+| File | HardenHelp parser | Comparison parser |
+|---|---|---|
+| U_CAN_Ubuntu_22-04_LTS_STIG_V1_Release_Memo.pdf | SUCCESS: 1 pages, 1,495 chars; preview: 'DEFENSE INFORMATION SYSTEMS AGENCY\nP. O. BOX 549\nFORT MEADE, MARYLAND 20755-0549\nUNCLASSIFIED\nMEMORANDUM FOR DISTRIBUTION\nSUBJECT: Canonical Ubuntu 22' | PyMuPDF: SUCCESS: 1 pages, 1,523 chars; pypdf: SUCCESS: 1 pages, 1,405 chars |
+| U_CAN_Ubuntu_22-04_LTS_V2R10_Overview.pdf | SUCCESS: 8 pages, 12,326 chars; preview: '### UNCLASSIFIED\n### UNCLASSIFIED\n## CANONICAL UBUNTU 22.04 LTS\n## SECURITY TECHNICAL IMPLEMENTATION GUIDE\n## (STIG) OVERVIEW\n## Version 2, Release 10' | PyMuPDF: SUCCESS: 8 pages, 11,199 chars; pypdf: SUCCESS: 8 pages, 11,151 chars |
+| U_CAN_Ubuntu_22-04_LTS_V2R10_Revision_History.pdf | SUCCESS: 6 pages, 10,161 chars; preview: '### UNCLASSIFIED\n### UNCLASSIFIED\n## CANONICAL UBUNTU 22.04 LTS STIG\n## REVISION HISTORY\n## Version 2, Release 10\n## 30 September 2026\n## Developed by' | PyMuPDF: SUCCESS: 6 pages, 8,205 chars; pypdf: SUCCESS: 6 pages, 8,165 chars |
+| U_Readme_SRG_and_STIG.pdf | SUCCESS: 2 pages, 1,523 chars; preview: '### UNCLASSIFIED\nii\n### UNCLASSIFIED\n## SRG and STIG Readme\n## Version 3, Release 6\n## 10 June 2026\n## Developed by DISA for the DoW ### UNCLASSIFIED\n' | PyMuPDF: SUCCESS: 2 pages, 1,477 chars; pypdf: SUCCESS: 2 pages, 1,465 chars |
+| sysctl-kernel-kptr-restrict-value-f2742d7e.html | SUCCESS: 1 pages, 2,814 chars; preview: 'Skip to content\nNavigation Menu\nSign in\nProducts\nPlatform\nGitHub\nRepository hosting, code review, and collaboration\nCopilot\nAI coding agent for tasks,' | Trafilatura: SUCCESS: 2,798 chars; tag stripping: SUCCESS: 35,343 chars |
+| stig-ubuntu2204-3e8c23a5.html | SUCCESS: 12 pages, 35,384 chars; preview: '# Definition of Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG) for ubuntu2204\n\nbased on https://www.cyber.mil/stigs/downloa' | Trafilatura: SUCCESS: 37,411 chars; tag stripping: SUCCESS: 56,779 chars |
+| archive-verification-c03084a9.html | SUCCESS: 4 pages, 9,032 chars; preview: '# Ubuntu archive integrity verification\n\nPackages in the Ubuntu Archive are distributed over a variety of protocols and from third-party mirrors. The ' | Trafilatura: SUCCESS: 8,830 chars; tag stripping: SUCCESS: 12,159 chars |
+| scap-components-32bc3113.html | SUCCESS: 3 pages, 6,528 chars; preview: 'SCAP standard family comprises of multiple component standard. The components are designed to work together the common goal. For each component the st' | Trafilatura: SUCCESS: 6,503 chars; tag stripping: SUCCESS: 20,680 chars |
+| 6889-5eab7294.html | FAILED: empty | Trafilatura: SUCCESS: 0 chars; tag stripping: SUCCESS: 1,431 chars |
+| 6889-5eab7294.html | FAILED: empty | Trafilatura: SUCCESS: 0 chars; tag stripping: SUCCESS: 1,431 chars |
+
+
+### D11 · My decision
+
+Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---|---|---|
+| 1 | structure | | | | |
+| 2 | structure | | | | |
+| 3 | structure | | | | |
+| 4 | structure | | | | |
+| 5 | structure | | | | |
+| 6 | fixed | | | | |
+| 7 | fixed | | | | |
+| 8 | fixed | | | | |
+| 9 | fixed | | | | |
+| 10 | fixed | | | | |
+
+- The chunk that holds the answer to my question 1 ("What does the Ubuntu 22.04 STIG require for SSH root login?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
+- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
+- Chunk size: ___ tokens, because ___
+
+### One thing that went wrong today, and how I fixed it
+
+## D11 · Chunking: two strategies
+
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 473 | 473 |
+| Chunks | 1,261 | 1,602 |
+| Parents (bigger context) | 0 | 379 |
+| Tokens in all chunks | 413,597 | 367,502 |
+| Smallest | 6 | 1 |
+| 10% are below | 148 | 44 |
+| Median | 393 | 247 |
+| 90% are below | 399 | 399 |
+| Largest | 400 | 489 |
+| Tiny (under 20 tokens) | 3 | 16 |
+| Over the limit | 0 | 92 |
+| Exact duplicates | 109 | 178 |
+| Document with most chunks | rule-700e6db6 (13%) | Canonical Ubuntu 22.04 LTS Security Tech (11%) |
+| of kind `list` | 0 | 63 |
+| of kind `text` | 1,261 | 1,539 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49                                4
+      50-99 #                              37
+    100-199 ######                         177
+    200-299 #####                          145
+    300-399 ############################## 849
+    400-599 ##                             49
+    600-999                                0
+      1000+                                0
+structure
+       0-49 #############                  237
+      50-99 ###############                280
+    100-199 ############                   224
+    200-299 #########                      174
+    300-399 ############################## 550
+    400-599 #######                        137
+    600-999                                0
+      1000+                                0
+```
+<!-- chunks:end -->
