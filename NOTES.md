@@ -635,27 +635,30 @@ The queue report recorded 16 dead-letter items. The 13 parser give-ups are a sep
 
 ### D11 · My decision
 
-Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+Manual spot checks: 5 per strategy, seed 3. These are qualitative checks of whether each chunk makes sense on its own.
 
-| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
-|---|---|---|---|---|---|
-| 1 | structure | | | | |
-| 2 | structure | | | | |
-| 3 | structure | | | | |
-| 4 | structure | | | | |
-| 5 | structure | | | | |
-| 6 | fixed | | | | |
-| 7 | fixed | | | | |
-| 8 | fixed | | | | |
-| 9 | fixed | | | | |
-| 10 | fixed | | | | |
+| # | Strategy | Chunk ID | Document / page | Tokens | Makes sense alone? | Finding |
+|---|---|---:|---|---:|---|---|
+| 1 | fixed | 3608 | rule-700e6db6 / 19 | 399 | No | GitHub HTML/SVG navigation noise |
+| 2 | fixed | 3987 | Record Events that Modify the System's Discretionary Access Controls - lchown / 1 | 389 | Partly | Useful metadata, but starts mid-description and has no heading |
+| 3 | fixed | 4260 | Record Unsuccessful Access Attempts to Files - truncate / 2 | 102 | Partly | Fix/template content without the full rule context |
+| 4 | fixed | 4617 | Record Events that Modify the System's Network Environment - /etc/NetworkManager/ / 1 | 243 | Yes | Coherent rule with rationale, check and template |
+| 5 | fixed | 4716 | shared / 1 | 79 | Partly | Useful configuration fragment, limited explanation |
+| 6 | structure | 479 | Ubuntu 22.04 STIG / 2 | 49 | Partly | Correct rule heading, but no description |
+| 7 | structure | 1249 | rule-700e6db6 / 10 | 399 | No | GitHub navigation HTML noise |
+| 8 | structure | 1767 | shared / 1 | 319 | Partly | Useful requirement, check and fix; fix content is cut off |
+| 9 | structure | 2243 | Ensure auditd Collects Information on Kernel Module Loading and Unloading - finit_module / 1 | 60 | Partly | Relevant rule/template metadata, but incomplete context |
+| 10 | structure | 2370 | shared / 1 | 100 | Yes | Coherent audit configuration fragment with platform context |
 
-- The chunk that holds the answer to my question 1 ("What does the Ubuntu 22.04 STIG require for SSH root login?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
-- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
-- Chunk size: ___ tokens, because ___
+- The Ubuntu SSH root-login question was not specifically tested against either strategy. A targeted retrieval comparison is still needed.
+- I would provisionally choose **fixed-size chunking** as the initial default.
+- Evidence: fixed produced 0 over-limit chunks and 3 tiny chunks, compared with 92 over-limit and 16 tiny chunks for structure-aware chunking.
+- Structure-aware chunking remains useful because it preserves parent context and produced 63 list chunks. Keep it available for further retrieval evaluation.
+- Chunk size: 400 tokens. This is the configured limit and fixed-size chunks stayed within it. Review this choice later using retrieval results, not chunk statistics alone.
 
 ### One thing that went wrong today, and how I fixed it
 
+Both strategies include source HTML/navigation noise from `rule-700e6db6`. The spot checks exposed that chunking alone does not remove unwanted source content. This exposed a source-cleaning issue. No fix was implemented today; it remains future work.
 ## D11 · Chunking: two strategies
 
 <!-- chunks:start -->
