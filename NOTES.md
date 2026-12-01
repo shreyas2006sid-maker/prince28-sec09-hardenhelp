@@ -703,3 +703,29 @@ structure
       1000+                                0
 ```
 <!-- chunks:end -->
+
+## D12 · Embedding models compared
+
+<!-- embeddings:start -->
+| Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Best score: answerable (median) | unanswerable (max) |
+|---|---|---|---|---|---|---|---|
+| local:BAAI/bge-base-en-v1.5 @ 768 | 67% | 0.71 | 1,602 | 4.9 | 48 | 0.75 | 0.66 |
+
+Rank of the first right chunk for every question (- = not in the top 20):
+
+| # | Question | local:BAAI/bge-base-en-v1.5 @ 768 |
+|---|---|---|
+| 1 | What does the Ubuntu 22.04 STIG require for SSH root login? | 7 |
+| 2 | What does the SSG rule for minimum password length check? | 1 |
+| 3 | What does the kernel.kptr_restrict sysctl setting protect? | 1 |
+<!-- embeddings:end -->
+
+
+### D12 · Embeddings
+
+- First full run: ___ chunk texts, ___ requests, ___ min. Second run: embedded=___ requests=___ (the cache hit)
+- I chose ______ at ___ numbers because ___ (hit@5 ___ against ___ ).
+- A question both models got wrong: "___". Why (the chunk, the question, or the model?):
+- Best score of my unanswerable question 6: ___ . Lowest best score of an answerable one: ___
+
+### One thing that went wrong today, and how I fixed it

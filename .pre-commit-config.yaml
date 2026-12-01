@@ -20,4 +20,4 @@ repos:
     hooks:
       - id: detect-secrets
         exclude: ^(uv\.lock|migrations/versions/|data/manifest\.jsonl$)
-        # args: ["--baseline", ".secrets.baseline"]
+        args: ["--baseline", ".secrets.baseline"]

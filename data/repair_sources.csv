@@ -1,0 +1,3 @@
+﻿"url","source","licence","title"
+"https://github.com/ComplianceAsCode/content/blob/master/controls/stig_ubuntu2204.yml","ComplianceAsCode","BSD-3-Clause; retain copyright notice, licence conditions and disclaimer.","Ubuntu 22.04 STIG Controls"
+"https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/auditing/service_auditd_enabled/rule.yml","ComplianceAsCode","BSD-3-Clause; retain copyright notice, licence conditions and disclaimer.","Auditd Enabled Rule"

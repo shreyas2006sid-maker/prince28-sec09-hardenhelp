@@ -1,0 +1,10 @@
+﻿{"q":"What does the Ubuntu 22.04 STIG require for SSH root login?","expect":[{"doc":"ubuntu2204","page":81},{"doc":"Definition of Canonical Ubuntu","page":5}]}
+{"q": "What are CAT I, CAT II and CAT III findings?", "expect": []}
+{"q":"What does the SSG rule for minimum password length check?","expect":[{"doc":"ubuntu2204","page":103}]}
+{"q": "Our OpenSCAP scan of an Ubuntu 22.04 server failed 12 rules, including SSH ciphers, auditd and account lockout. Which are CAT I, what is a safe order to fix them over SSH without locking ourselves out, and what are the commands?", "expect": [{"doc": "Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)", "page": 70}, {"doc": "Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)", "page": 87}, {"doc": "Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)", "page": 128}]}
+{"q": "Compare the Ubuntu 22.04 and RHEL 9 STIG rules for audit logging.", "expect": [{"doc": "Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)", "page": 128}, {"doc": "rhel9", "page": 1}]}
+{"q": "Is our production server compliant right now?", "expect": []}
+{"q":"What does the kernel.kptr_restrict sysctl setting protect?","expect":[{"doc":"Kernel Pointer Restriction Variable","page":1}]}
+{"q":"How can a retired user account be disabled after password inactivity?","expect":[{"doc":"Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)","page":85}]}
+{"q":"How do administrators verify that the audit daemon is enabled?","expect":[{"doc":"Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)","page":128}]}
+{"q":"What exact fix enables AppArmor in the GRUB configuration?","expect":[{"doc":"Canonical Ubuntu 22.04 LTS Security Technical Implementation Guide (STIG)","page":94}]}

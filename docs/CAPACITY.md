@@ -99,3 +99,20 @@ A better measurement is to collect a representative sample across all target ope
 
 Assumptions: 4 characters per token, 400-token chunks, 768-dimension embeddings at $0.15 per 1M tokens, Rs 95 per US dollar.
 <!-- generated:end -->
+
+## Vectors (Day 12)
+
+<!-- vectors:start -->
+Measured today: 1,602 chunks from 473 files = 3.4 chunks per file, 367,502 tokens.
+
+| | Today | Full target (4,000 files) |
+|---|---|---|
+| Chunks | 1,602 | 13,548 |
+| Vectors at 768 numbers | 4.9 MB | 41.6 MB |
+| The same at 3072 numbers | 19.7 MB | 166.5 MB |
+| The same at 256 numbers | 1.6 MB | 13.9 MB |
+| Embedding everything once, list price | Rs 4.69 | Rs 39.62 |
+
+Rule: memory = chunks x numbers per vector x 4 bytes. Allow the same again for the index.
+For 1,000,000 chunks at 768 numbers: 3.1 GB of vectors.
+<!-- vectors:end -->
