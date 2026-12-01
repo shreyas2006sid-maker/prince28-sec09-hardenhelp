@@ -704,28 +704,40 @@ structure
 ```
 <!-- chunks:end -->
 
-## D12 · Embedding models compared
+## D12 · Embedding retrieval evaluation
 
 <!-- embeddings:start -->
 | Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Best score: answerable (median) | unanswerable (max) |
-|---|---|---|---|---|---|---|---|
+|---|---:|---:|---:|---:|---:|---:|---:|
 | local:BAAI/bge-base-en-v1.5 @ 768 | 67% | 0.71 | 1,602 | 4.9 | 48 | 0.75 | 0.66 |
 
-Rank of the first right chunk for every question (- = not in the top 20):
+Rank of the first right chunk for the evaluated questions (- = not in the top 20):
 
 | # | Question | local:BAAI/bge-base-en-v1.5 @ 768 |
-|---|---|---|
+|---|---|---:|
 | 1 | What does the Ubuntu 22.04 STIG require for SSH root login? | 7 |
 | 2 | What does the SSG rule for minimum password length check? | 1 |
 | 3 | What does the kernel.kptr_restrict sysctl setting protect? | 1 |
 <!-- embeddings:end -->
 
+### Embedding run evidence
 
-### D12 · Embeddings
+- Full embedding run completed: **1,386 chunks embedded**. The long console output was not retained in this note, so the request count and elapsed time are not recorded here.
+- Earlier local smoke test: **32 chunks**, **2 requests**, **16 seconds**, **768 dimensions**. This was a small preliminary test, not the full corpus run.
+- The capacity report records **1,602 chunks across 473 files** (367,502 estimated tokens). This is the corpus/chunk count from the capacity evaluation; it is not interchangeable with the 1,386 embedded count from the full run.
+- The retrieval evaluation currently records the local BGE-base model at 768 dimensions: **Hit@5 67%**, **MRR 0.71**, **1,602 vectors**, **4.9 MB**, and **48 ms per question**.
+- A second-run cache-hit summary was not captured in the available run evidence. Do not claim zero requests or a complete cache hit until that output is recorded.
+- A second embedding model's comparable Hit@5/MRR results were not available in the recorded evaluation table, so a winner between two models is not claimed.
+- The unanswerable-question maximum score is **0.66**. The lowest best score among answerable questions was not recorded; the answerable value **0.75** above is the median, not the minimum.
 
-- First full run: ___ chunk texts, ___ requests, ___ min. Second run: embedded=___ requests=___ (the cache hit)
-- I chose ______ at ___ numbers because ___ (hit@5 ___ against ___ ).
-- A question both models got wrong: "___". Why (the chunk, the question, or the model?):
-- Best score of my unanswerable question 6: ___ . Lowest best score of an answerable one: ___
+### Model decision
+
+- Evaluated baseline: `local:BAAI/bge-base-en-v1.5` at 768 dimensions.
+- Current measured retrieval result: Hit@5 67%, MRR 0.71.
+- This is a recorded baseline, not a completed two-model comparison. A final model-selection claim should wait until the second model has been evaluated against the same question set.
 
 ### One thing that went wrong today, and how I fixed it
+
+The production worker initially failed to import the versioned prompt helper `latest`. I restored the versioned prompt-loading functions, verified the test suite locally, merged the fix, and redeployed. Production then reported the expected application version and database readiness:
+- `/health`: status `ok`, version `c7093a1f491b9936706f9aa893ee96f32ca310f5`.
+- `/ready`: status `ready`, database check `true`.
