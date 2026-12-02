@@ -1,4 +1,4 @@
-﻿# Engineering notes: HardenHelp
+# Engineering notes: HardenHelp
 
 ## D03 · PostgreSQL
 
@@ -708,34 +708,45 @@ structure
 
 <!-- embeddings:start -->
 | Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Best score: answerable (median) | unanswerable (max) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| local:BAAI/bge-base-en-v1.5 @ 768 | 67% | 0.71 | 1,602 | 4.9 | 48 | 0.75 | 0.66 |
+|---|---|---|---|---|---|---|---|
+| local:BAAI/bge-base-en-v1.5 @ 768 | 50% | 0.36 | 1,602 | 4.9 | 228 | 0.76 | 0.66 |
+| local:BAAI/bge-large-en-v1.5 @ 1024 | 75% | 0.41 | 1,602 | 6.6 | 577 | 0.77 | 0.66 |
 
-Rank of the first right chunk for the evaluated questions (- = not in the top 20):
+Rank of the first right chunk for every question (- = not in the top 20):
 
-| # | Question | local:BAAI/bge-base-en-v1.5 @ 768 |
-|---|---|---:|
-| 1 | What does the Ubuntu 22.04 STIG require for SSH root login? | 7 |
-| 2 | What does the SSG rule for minimum password length check? | 1 |
-| 3 | What does the kernel.kptr_restrict sysctl setting protect? | 1 |
+| # | Question | local:BAAI/bge-base-en-v1.5 @ 768 | local:BAAI/bge-large-en-v1.5 @ 1024 |
+|---|---|---|---|
+| 1 | What does the Ubuntu 22.04 STIG require for SSH root login? | 7 | 5 |
+| 2 | What does the SSG rule for minimum password length check? | 1 | 1 |
+| 3 | Our OpenSCAP scan of an Ubuntu 22.04 server failed 12 rules, including | - | 4 |
+| 4 | Compare the Ubuntu 22.04 and RHEL 9 STIG rules for audit logging. | 11 | 7 |
+| 5 | What does the kernel.kptr_restrict sysctl setting protect? | 1 | 1 |
+| 6 | How can a retired user account be disabled after password inactivity? | 3 | 3 |
+| 7 | How do administrators verify that the audit daemon is enabled? | - | - |
+| 8 | What exact fix enables AppArmor in the GRUB configuration? | 3 | 3 |
 <!-- embeddings:end -->
 
 ### Embedding run evidence
 
-- Full embedding run completed: **1,386 chunks embedded**. The long console output was not retained in this note, so the request count and elapsed time are not recorded here.
-- Earlier local smoke test: **32 chunks**, **2 requests**, **16 seconds**, **768 dimensions**. This was a small preliminary test, not the full corpus run.
-- The capacity report records **1,602 chunks across 473 files** (367,502 estimated tokens). This is the corpus/chunk count from the capacity evaluation; it is not interchangeable with the 1,386 embedded count from the full run.
-- The retrieval evaluation currently records the local BGE-base model at 768 dimensions: **Hit@5 67%**, **MRR 0.71**, **1,602 vectors**, **4.9 MB**, and **48 ms per question**.
-- A second-run cache-hit summary was not captured in the available run evidence. Do not claim zero requests or a complete cache hit until that output is recorded.
-- A second embedding model's comparable Hit@5/MRR results were not available in the recorded evaluation table, so a winner between two models is not claimed.
-- The unanswerable-question maximum score is **0.66**. The lowest best score among answerable questions was not recorded; the answerable value **0.75** above is the median, not the minimum.
+- Corpus evaluated: **1,602 chunks across 473 files**.
+- BGE-large completion run: **576 previously missing chunks embedded**; final cache contained **1,602 vectors**.
+- Final combined comparison rerun:
+  - BGE-base (768 dimensions): **0 chunks embedded**.
+  - BGE-large (1,024 dimensions): **0 chunks embedded**.
+  - Both models reused their cached vectors; each had 1,602 vectors.
+- Both models were evaluated against the same 8-question retrieval set.
+- Combined-run latency: BGE-base **228 ms/question**; BGE-large **577 ms/question**.
+- Answerable best-score median: 0.76 (base), 0.77 (large).
+- Unanswerable maximum score: 0.66 for both.
+- The earlier 67% BGE-base result is superseded by this comparable combined evaluation.
 
 ### Model decision
 
-- Evaluated baseline: `local:BAAI/bge-base-en-v1.5` at 768 dimensions.
-- Current measured retrieval result: Hit@5 67%, MRR 0.71.
-- This is a recorded baseline, not a completed two-model comparison. A final model-selection claim should wait until the second model has been evaluated against the same question set.
-
+- BGE-base: Hit@5 **50%**, MRR **0.36**, storage **4.9 MB**.
+- BGE-large: Hit@5 **75%**, MRR **0.41**, storage **6.6 MB**.
+- BGE-large improved Hit@5 by **25 percentage points** and MRR by **0.05** on this evaluation set.
+- BGE-large is the better retrieval result in this comparison, but it has higher storage and latency.
+- Provisional choice: **BGE-large**, if the retrieval improvement justifies the additional resource cost. Validate with a larger question set before treating this as a final production decision.
 ### One thing that went wrong today, and how I fixed it
 
 The production worker initially failed to import the versioned prompt helper `latest`. I restored the versioned prompt-loading functions, verified the test suite locally, merged the fix, and redeployed. Production then reported the expected application version and database readiness:
